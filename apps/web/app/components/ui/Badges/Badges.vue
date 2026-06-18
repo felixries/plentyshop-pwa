@@ -42,7 +42,14 @@ const { product, useTags = true, useAvailability = false } = defineProps<BadgesP
 
 const productTags = computed(() => {
   if (!useTags) return [];
-  return tagGetters.getTags(product);
+  try {
+    return tagGetters.getTags(product);
+  } catch (error) {
+    // Defensive: a malformed tag (e.g. one without a `names` object) must not crash
+    // the whole page during SSR (would otherwise surface as a 500 on the checkout).
+    console.error('[Badges] Could not read product tags:', error);
+    return [];
+  }
 });
 
 const availabilityStyles = computed(() => {

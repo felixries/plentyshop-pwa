@@ -12,12 +12,13 @@
         </span>
         <UiFormHelperText v-if="firstNameHelperText">({{ firstNameHelperText }})</UiFormHelperText>
       </UiFormLabel>
-      <SfInput
+      <UiFormStatusInput
         v-model="firstName"
         name="firstName"
         autocomplete="given-name"
         v-bind="firstNameAttributes"
         :invalid="!!errors['firstName']"
+        :status="fieldStatus('firstName', firstName)"
       />
       <ErrorMessage as="span" name="firstName" class="flex text-negative-700 text-sm mt-2" />
     </label>
@@ -29,12 +30,13 @@
         </span>
         <UiFormHelperText v-if="lastNameHelperText">({{ lastNameHelperText }})</UiFormHelperText>
       </UiFormLabel>
-      <SfInput
+      <UiFormStatusInput
         v-model="lastName"
         name="lastName"
         autocomplete="family-name"
         v-bind="lastNameAttributes"
         :invalid="!!errors['lastName']"
+        :status="fieldStatus('lastName', lastName)"
       />
       <ErrorMessage as="span" name="lastName" class="flex text-negative-700 text-sm mt-2" />
     </label>
@@ -55,7 +57,7 @@
 
     <label v-if="hasShippingCompany" for="shippingCompanyName">
       <UiFormLabel for="shippingCompanyName">{{ t('form.companyLabel') }} {{ t('form.required') }}</UiFormLabel>
-      <SfInput
+      <UiFormStatusInput
         id="shippingCompanyName"
         v-model="companyName"
         name="companyName"
@@ -63,6 +65,7 @@
         v-bind="companyNameAttributes"
         :invalid="!!errors['companyName']"
         :aria-invalid="!!errors['companyName']"
+        :status="fieldStatus('companyName', companyName)"
       />
       <ErrorMessage as="span" name="companyName" class="flex text-negative-700 text-sm mt-2" />
     </label>
@@ -91,48 +94,52 @@
 
     <label class="@md:col-span-2">
       <UiFormLabel>{{ t('form.streetNameLabel') }} {{ t('form.required') }}</UiFormLabel>
-      <SfInput
+      <UiFormStatusInput
         v-model="streetName"
         name="streetName"
         autocomplete="address-line1"
         v-bind="streetNameAttributes"
         :invalid="!!errors['streetName']"
+        :status="fieldStatus('streetName', streetName)"
       />
       <ErrorMessage as="span" name="streetName" class="flex text-negative-700 text-sm mt-2" />
     </label>
 
     <label>
       <UiFormLabel>{{ t('form.streetNumberLabel') }} {{ t('form.required') }}</UiFormLabel>
-      <SfInput
+      <UiFormStatusInput
         v-model="apartment"
         name="streetNumber"
         autocomplete="address-line2"
         v-bind="apartmentAttributes"
         :invalid="!!errors['apartment']"
+        :status="fieldStatus('apartment', apartment)"
       />
       <ErrorMessage as="span" name="apartment" class="flex text-negative-700 text-sm mt-2" />
     </label>
 
     <label>
       <UiFormLabel>{{ t('form.postalCodeLabel') }} {{ t('form.required') }}</UiFormLabel>
-      <SfInput
+      <UiFormStatusInput
         v-model="zipCode"
         name="zipCode"
         autocomplete="postal-code"
         v-bind="zipCodeAttributes"
         :invalid="!!errors['zipCode']"
+        :status="fieldStatus('zipCode', zipCode)"
       />
       <ErrorMessage as="span" name="zipCode" class="flex text-negative-700 text-sm mt-2" />
     </label>
 
     <label class="@md:col-span-2">
       <UiFormLabel>{{ t('form.cityLabel') }} {{ t('form.required') }}</UiFormLabel>
-      <SfInput
+      <UiFormStatusInput
         v-model="city"
         name="city"
         autocomplete="address-level2"
         v-bind="cityAttributes"
         :invalid="!!errors['city']"
+        :status="fieldStatus('city', city)"
       />
       <ErrorMessage as="span" name="city" class="flex text-negative-700 text-sm mt-2" />
     </label>
@@ -150,7 +157,7 @@
         autocomplete="country-name"
       >
         <option
-          v-for="(shippingCountry, index) in shippingCountries"
+          v-for="(shippingCountry, index) in sortedShippingCountries"
           :key="`shipping-country-${index}`"
           :value="shippingCountry.id.toString()"
         >
@@ -199,6 +206,7 @@
 import { type Address, AddressType, ApiError, userAddressGetters } from '@plentymarkets/shop-api';
 import { SfCheckbox, SfIconClose, SfInput, SfSelect } from '@storefront-ui/vue';
 import { ErrorMessage, useForm } from 'vee-validate';
+import { prioritizeCountries } from '~/utils/countrySorting';
 import type { AddressFormShippingProps } from './types';
 
 const { disabled, address, addAddress = false } = defineProps<AddressFormShippingProps>();
@@ -206,6 +214,7 @@ const { disabled, address, addAddress = false } = defineProps<AddressFormShippin
 const { isGuest, missingGuestCheckoutEmail, backToContactInformation } = useCustomer();
 const { fetchSession } = useFetchSession();
 const { default: shippingCountries } = useAggregatedCountries();
+const sortedShippingCountries = computed(() => prioritizeCountries(shippingCountries.value));
 const { shippingAsBilling } = useShippingAsBilling();
 const { handleCartTotalChanges } = useCartTotalChange();
 const { addresses: shippingAddresses } = useAddressStore(AddressType.Shipping);
@@ -229,7 +238,20 @@ const {
   refreshAddressDependencies,
 } = useAddressForm(AddressType.Shipping);
 const { invalidVAT, clearInvalidVAT, vatServerError } = useCreateAddress(AddressType.Shipping);
-const { defineField, errors, setValues, validate, handleSubmit } = useForm({ validationSchema: shippingSchema });
+const { defineField, errors, setValues, validate, handleSubmit, isFieldTouched } = useForm({
+  validationSchema: shippingSchema,
+});
+
+/**
+ * Inline validation status per field for the status icon (green check / red cross).
+ * - 'invalid' as soon as the field has an error (mirrors the red border + error text)
+ * - 'valid' once the field was touched and holds a non-empty, error-free value
+ */
+const fieldStatus = (name: string, value: unknown): 'valid' | 'invalid' | 'none' => {
+  if (errors.value[name]) return 'invalid';
+  if (isFieldTouched(name) && !!value) return 'valid';
+  return 'none';
+};
 
 const { labelText: firstNameLabelText, helperText: firstNameHelperText } = useFormLabel(
   t('form.firstNameLabel'),

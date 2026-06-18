@@ -32,6 +32,11 @@
         <div v-if="!disabled" class="absolute inset-y-0 right-0 flex items-center mr-2">
           <SfLoaderCircular v-if="customerLoading" size="sm" />
           <SfIconCheck v-else-if="emailIsSaved" class="text-positive-700" size="sm" />
+          <SfIconClose
+            v-else-if="isFieldTouched('customerEmail') && errors['customerEmail']"
+            class="text-negative-700"
+            size="sm"
+          />
         </div>
       </div>
       <ErrorMessage
@@ -90,7 +95,7 @@ const {
 const { isOpen: isAuthenticationOpen, open: openAuthentication, close: closeAuthentication } = useDisclosure();
 const { persistShippingAddress, persistBillingAddress } = useCheckout();
 
-const { errors, defineField, validate } = useForm({ validationSchema: emailValidationSchema });
+const { errors, defineField, validate, isFieldTouched } = useForm({ validationSchema: emailValidationSchema });
 const [customerEmail, customerEmailAttributes] = defineField('customerEmail');
 const emailIsSaved = computed(
   () =>
