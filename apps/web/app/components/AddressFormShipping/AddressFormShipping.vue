@@ -247,7 +247,17 @@ const { defineField, errors, setValues, validate, handleSubmit, isFieldTouched }
  * - 'invalid' as soon as the field has an error (mirrors the red border + error text)
  * - 'valid' once the field was touched and holds a non-empty, error-free value
  */
-const fieldStatus = (name: string, value: unknown): 'valid' | 'invalid' | 'none' => {
+type AddressFieldName =
+  | 'firstName'
+  | 'lastName'
+  | 'streetName'
+  | 'apartment'
+  | 'city'
+  | 'zipCode'
+  | 'companyName'
+  | 'country'
+  | 'vatNumber';
+const fieldStatus = (name: AddressFieldName, value: unknown): 'valid' | 'invalid' | 'none' => {
   if (errors.value[name]) return 'invalid';
   if (isFieldTouched(name) && !!value) return 'valid';
   return 'none';
